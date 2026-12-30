@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#3a090d" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https: wss: ws:; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'"
+    />
+    <title>Пернатый дозор 5.0</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./vendor/matter.min.js"></script>
+    <script src="./vendor/peerjs.min.js"></script>
+    <script src="./game/mobileApi.js"></script>
+    <script type="module" src="./game/game.js"></script>
+  </head>
+  <body>
+    <canvas id="sky"></canvas>
+    <div id="editor" hidden>
+      <header>
+        <button id="edBack" title="Выйти в мастерскую">←</button>
+        <input id="edName" maxlength="36" aria-label="Название карты" />
+        <button id="edSave" class="gold">Сохранить</button>
+        <button id="edExport">Экспорт JSON</button>
+        <button id="edImport">Импорт JSON</button>
+        <button id="edTest">Тест физикой</button>
+        <button id="edPlay">Играть</button>
+      </header>
+      <aside id="tools">
+        <select id="theme" aria-label="Пейзаж и пол">
+          <option value="grass">Зелёные холмы</option>
+          <option value="ice">Ледяной перевал</option>
+        </select>
+        <h3>Материал</h3>
+        <div class="pairs" id="mats"></div>
+        <h3>Форма</h3>
+        <div class="pairs" id="forms"></div>
+        <h3>Цели и объекты</h3>
+        <div id="units" class="pairs"></div>
+        <h3>Инструменты</h3>
+        <div class="pairs"><button id="erase">Ластик</button><button id="clear">Очистить</button></div>
+      </aside>
+      <div id="center">
+        <div class="bar">
+          <button id="undo" title="Ctrl + Z">↶ Отмена</button><button id="grid">Сетка</button>
+          <select id="degrees" aria-label="Шаг поворота">
+            <option>15°</option>
+            <option>45°</option>
+            <option selected>90°</option>
+          </select>
+          <button id="rotate">↻ R</button><button id="side">База</button>
+        </div>
+        <div id="board">
+          <canvas id="drawing"></canvas>
+          <div id="zone"></div>
+        </div>
+        <div id="edNote" role="status"></div>
+      </div>
+      <aside id="loadout">
+        <div id="mini"></div>
+        <label id="mirrorLabel"
+          ><input type="checkbox" id="mirror" /> Авто-отзеркаливание на 2-ю базу</label
+        >
+        <h3>Добавить птицу</h3>
+        <div id="flock" class="pairs"></div>
+        <h3 id="howMany"></h3>
+        <div id="order"></div>
+        <p>Нажми на птицу в очереди, чтобы убрать её. В дуэли очередь общая и повторяется по кругу.</p>
+      </aside>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" hidden />
+    <main id="home">
+      <div id="ver">v5.0</div>
+      <h1><span>Пернатый</span><strong>дозор</strong></h1>
+      <nav>
+        <button id="campaign">
+          <svg viewBox="0 0 48 48">
+            <path fill="#fff9cc" d="M10 7 Q10 2 16 5 L42 21 Q46 24 42 27 L16 43 Q10 46 10 40Z" /></svg
+          >Играть
+        </button>
+        <div class="matches">
+          <button id="online">
+            <svg viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="21" fill="#60cddb" />
+              <path
+                fill="none"
+                d="M3 24H45M8 11Q24 18 40 11M8 37Q24 30 40 37M24 3C10 12 10 36 24 45C38 36 38 12 24 3Z"
+              /></svg
+            ><span>Онлайн-дуэль<small>По коду</small></span>
+          </button>
+          <button id="local">
+            <svg viewBox="0 0 48 48">
+              <path fill="#ffe576" d="M4 4L15 8 39 34 33 39 8 15Z" />
+              <path d="M44 4L33 8 9 34 15 39 40 15Z" fill="#ffffff" />
+              <path d="M6 25L23 42M25 42L42 25M4 44L13 35M35 35L44 44" stroke="#382213" stroke-width="6" />
+              <path d="M6 25L23 42M25 42L42 25M4 44L13 35M35 35L44 44" stroke="#ffc556" /></svg
+            ><span>Локальная дуэль<small>На одном экране</small></span>
+          </button>
+        </div>
+        <div class="extras">
+          <button id="workshop" aria-label="Редактор уровней">
+            <svg viewBox="0 0 64 64">
+              <path fill="#ffbf50" d="M6 52L40 16 49 25 16 61Z" />
+              <path d="M19 19L34 4 58 26 46 39 39 28 33 30Z" fill="#9cbfca" />
+              <path d="M24 18L34 9 50 23" stroke="white" fill="none" />
+              <path d="M10 10L17 6 57 48 59 60 47 57Z" fill="#ffd93d" />
+              <path fill="#ee6642" d="M10 10L17 6 25 14 17 22Z" />
+              <path d="M48 56L56 48" /></svg
+            >Редактор уровней
+          </button>
+          <button id="book">
+            <svg viewBox="0 0 64 64">
+              <path fill="#c34023" d="M2 13Q17 9 32 17Q46 9 62 13V55Q48 52 32 59Q17 52 2 55Z" />
+              <path fill="#fff1ba" d="M6 7Q17 4 32 13Q47 4 58 7V48Q45 45 32 54Q19 45 6 48Z" />
+              <path
+                d="M32 13V54M12 18L25 21M12 26L25 29M12 34L21 36M40 22L51 19M40 30L51 27M40 38L48 36"
+                stroke="#815430"
+              /></svg
+            >Бестиарий
+          </button>
+          <button id="eagle" disabled title="Могучий Орёл — скоро">
+            <svg viewBox="0 0 64 64">
+              <path
+                d="M31 15Q43 4 59 5L48 16 59 14 46 24 54 24 42 30Q60 29 60 44L47 39 38 55 34 47 26 59 26 46 14 52 19 41 4 41 16 33 4 29 13 26 3 16 18 20 8 7Z"
+                fill="#362b23"
+              />
+              <path
+                d="M16 33L27 24 21 21Q39 13 45 28L55 34 43 34 31 45 33 34 23 40 27 32Z"
+                fill="#f8edcc"
+              />
+              <path d="M36 25L42 27" /></svg
+            >Могучий Орёл<small>Скоро</small>
+          </button>
+        </div>
+      </nav>
+    </main>
+    <div id="steam" class="chip"></div>
+    <section id="panel" hidden>
+      <div class="card">
+        <div class="heading">
+          <button id="back" class="square" title="Назад">
+            <svg viewBox="0 0 48 48">
+              <path d="M4 23L24 5V15Q45 15 44 42Q39 30 24 32V41Z" fill="#fff4b8" /></svg
+            ><span>Назад</span>
+          </button>
+          <h2 id="title"></h2>
+          <div id="stars" class="chip"></div>
+        </div>
+        <div id="options"></div>
+        <p id="notice"></p>
+      </div>
+    </section>
+    <div id="hud" hidden>
+      <div class="top">
+        <button id="exit" class="square" title="Выйти в меню">
+          <svg viewBox="0 0 48 48">
+            <path fill="#fff6d3" d="M8 21L24 5 40 21 40 41H29V27H19V41H8Z" />
+            <path fill="#ff6226" d="M2 20L24 2 46 20 42 25 24 11 6 25Z" />
+          </svg>
+        </button>
+        <button id="reset" class="square" title="Начать заново (R)">
+          <svg viewBox="0 0 48 48">
+            <path fill="#fff9df" d="M32 13A13 13 0 1 0 36 27H44A21 21 0 1 1 37 8L42 3 44 21 26 19Z" />
+          </svg>
+        </button>
+        <div id="score" class="chip"></div>
+        <div id="bossHealth" class="chip"></div>
+        <div id="wind" class="chip"></div>
+        <div id="ping" class="chip"></div>
+        <button id="zoomOut" class="square zoomBtn" title="Отдалить">−</button>
+        <button id="zoomIn" class="square zoomBtn" title="Приблизить">+</button>
+        <button id="fit">Вся карта</button>
+      </div>
+      <div id="banner"></div>
+      <div id="lower">
+        <div id="stock">
+          <div class="chip" id="ammo"></div>
+          <button id="mix" title="Перемешать оставшихся птиц" disabled>
+            <svg viewBox="0 0 48 48" fill="none">
+              <path
+                stroke-width="5"
+                d="M4 11H10C23 11 23 37 36 37H43M4 37H10C23 37 23 11 36 11H43M35 4L43 11 35 18M35 30L43 37 35 44"
+              /></svg
+            ><span id="mixText">Перемешать</span>
+          </button>
+        </div>
+        <div class="chip" id="hint"></div>
+      </div>
+    </div>
+    <section id="finish" hidden>
+      <div class="card outcome">
+        <div id="resultTag"></div>
+        <h2 id="result"></h2>
+        <div id="points"></div>
+        <button id="again" class="gold"></button><button id="next">Дальше →</button>
+        <button id="quit">В меню</button>
+      </div>
+    </section>
+    <div id="mixer" hidden>
+      <label><input type="checkbox" id="musicOn" />Музыка</label
+      ><input type="range" min="0" max="100" aria-label="Громкость музыки" id="musicVolume" />
+      <label><input type="checkbox" id="sfxOn" />Звуки</label
+      ><input type="range" min="0" max="100" aria-label="Громкость эффектов" id="sfxVolume" />
+    </div>
+    <button id="sound" class="square" title="Микшер • M — отключить или включить всё">
+      <svg viewBox="0 0 48 48">
+        <path d="M4 16H13L25 6V42L13 32H4Z" fill="#fff4bf" />
+        <path
+          id="onIcon"
+          d="M31 16Q38 24 31 32M36 9Q49 24 36 39"
+          fill="none"
+          stroke="#fff5dc"
+          stroke-width="4"
+        />
+        <path id="offIcon" d="M31 18L43 30M43 18L31 30" stroke="white" stroke-width="4" />
+      </svg>
+    </button>
+  </body>
+</html>
