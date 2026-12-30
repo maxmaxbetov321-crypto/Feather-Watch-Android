@@ -1134,7 +1134,11 @@ canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId)
   } catch {}
   if (pointers.size === 2) {
-    release(null, true)
+    if (drag?.pull) {
+      g.aim = null
+      g.clearAim = 5
+    }
+    drag = null
     const [a, b] = [...pointers.values()]
     const cx = (a.x + b.x) / 2,
       cy = (a.y + b.y) / 2,
